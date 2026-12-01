@@ -305,3 +305,18 @@ def seed_initial_data(conn):
                 ('EPG-PRJ', 'Épargne Projet', 'Épargne rémunérée avec plafond', 10000, 5000, 5000000, 1000, 0, 4.5, 'TRIMESTRIELLE', 1, 1)
             """
         )
+
+    # Produits de crédit initiaux (si la table existe)
+    has_credit = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'produits_credit'"
+    ).fetchone()
+    if has_credit and conn.execute("SELECT COUNT(*) FROM produits_credit").fetchone()[0] == 0:
+        conn.execute(
+            """
+            INSERT INTO produits_credit
+                (code, nom, description, montant_min, montant_max, duree_min, duree_max, taux_interet_annuel, periodicite, methode_calcul, frais_dossier_taux, taux_penalite, autorise, actif)
+            VALUES
+                ('CRD-AGR', 'Crédit Activité / Agricole', 'Financement des activités rurales et microentreprises', 50000, 2000000, 3, 24, 18.0, 'MENSUELLE', 'LINEAIRE', 1.5, 2.0, 1, 1),
+                ('CRD-COM', 'Crédit Commercial', 'Financement fonds de roulement commerçants', 100000, 5000000, 3, 36, 15.0, 'MENSUELLE', 'DEGRESSIF', 2.0, 2.0, 1, 1)
+            """
+        )

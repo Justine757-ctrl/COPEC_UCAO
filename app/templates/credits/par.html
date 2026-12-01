@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Encours &amp; PAR — COPEC-UCAO{% endblock %}
+{% block page_title %}Encours, impayés et Portefeuille à Risque (PAR){% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>Suivi des encours et du Portefeuille à Risque</h2>
+  <a href="{{ url_for('credits.liste') }}" class="btn btn-secondary">Retour aux crédits</a>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-label">Encours total actif</div><div class="kpi-value">{{ encours_total | fcfa }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">PAR 1+ jour</div><div class="kpi-value">{{ par1 | fcfa }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">PAR 30+ jours</div><div class="kpi-value">{{ par30 | fcfa }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">PAR 90+ jours</div><div class="kpi-value">{{ par90 | fcfa }}</div></div>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>N° Crédit</th>
+          <th>Emprunteur</th>
+          <th>Agence</th>
+          <th class="num">Capital restant</th>
+          <th class="num">Impayés échus</th>
+          <th class="num">Jours retard</th>
+          <th>Statut</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in lignes %}
+        <tr>
+          <td class="mono"><a href="{{ url_for('credits.detail', credit_id=l.id) }}">{{ l.numero_credit }}</a></td>
+          <td>{{ l.membre_nom }} {{ l.membre_prenoms }}</td>
+          <td>{{ l.agence_code }}</td>
+          <td class="num">{{ l.solde_capital_restant | fcfa }}</td>
+          <td class="num">{{ l.montant_impaye | fcfa }}</td>
+          <td class="num">{{ l.jours_retard }} j</td>
+          <td><span class="badge">{{ l.statut }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7">Aucun crédit actif.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
