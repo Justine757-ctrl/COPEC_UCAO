@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Produits d'épargne — COPEC-UCAO{% endblock %}
+{% block page_title %}Paramétrage des produits d'épargne{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Produits d'épargne et dépôts autorisés</h2>
+    <p class="page-subtitle">Seuls les produits cochés « Autorisé » et « Actif » peuvent être commercialisés</p>
+  </div>
+  <a href="{{ url_for('epargne.comptes') }}" class="btn btn-secondary">Retour aux comptes</a>
+</div>
+
+<div class="card">
+  <h3 class="card-title">Catalogue des produits</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Nom</th>
+          <th class="num">Dépôt min.</th>
+          <th class="num">Solde min.</th>
+          <th class="num">Plafond</th>
+          <th class="num">Taux / an</th>
+          <th>Périodicité</th>
+          <th>Autorisé</th>
+          <th>Actif</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in produits %}
+        <tr>
+          <td class="mono">{{ p.code }}</td>
+          <td>{{ p.nom }}</td>
+          <td class="num">{{ p.depot_minimum | fcfa }}</td>
+          <td class="num">{{ p.solde_minimum | fcfa }}</td>
+          <td class="num">{{ (p.plafond_solde | fcfa) if p.plafond_solde > 0 else 'Illimité' }}</td>
+          <td class="num">{{ p.taux_interet_annuel }} %</td>
+          <td>{{ p.periodicite_interets }}</td>
+          <td><span class="badge {{ 'badge-success' if p.autorise else 'badge-danger' }}">{{ 'Oui' if p.autorise else 'Non' }}</span></td>
+          <td><span class="badge {{ 'badge-success' if p.actif else 'badge-warning' }}">{{ 'Oui' if p.actif else 'Non' }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h3 class="card-title">Créer ou mettre à jour un produit (par code)</h3>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Code produit *</label>
+        <input type="text" name="code" placeholder="EPG-ORD" required>
+      </div>
+      <div class="form-group">
+        <label>Nom du produit *</label>
+        <input type="text" name="nom" required>
+      </div>
+      <div class="form-group">
+        <label>Dépôt initial minimum (FCFA)</label>
+        <input type="number" name="depot_minimum" value="5000" min="0">
+      </div>
+      <div class="form-group">
+        <label>Solde minimum obligatoire (FCFA)</label>
+        <input type="number" name="solde_minimum" value="2000" min="0">
+      </div>
+      <div class="form-group">
+        <label>Plafond de solde (0 = illimité)</label>
+        <input type="number" name="plafond_solde" value="0" min="0">
+      </div>
+      <div class="form-group">
+        <label>Frais d'ouverture (FCFA)</label>
+        <input type="number" name="frais_ouverture" value="1000" min="0">
+      </div>
+      <div class="form-group">
+        <label>Frais de tenue (FCFA)</label>
+        <input type="number" name="frais_tenue" value="500" min="0">
+      </div>
+      <div class="form-group">
+        <label>Taux d'intérêt annuel (%)</label>
+        <input type="number" step="0.01" name="taux_interet_annuel" value="3.5" min="0">
+      </div>
+      <div class="form-group">
+        <label>Périodicité des intérêts</label>
+        <select name="periodicite_interets">
+          <option value="ANNUELLE">Annuelle</option>
+          <option value="TRIMESTRIELLE">Trimestrielle</option>
+          <option value="MENSUELLE">Mensuelle</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <input type="text" name="description">
+      </div>
+    </div>
+    <div class="form-actions">
+      <label><input type="checkbox" name="autorise" value="1" checked> Produit autorisé par COPEC-UCAO</label>
+      <label><input type="checkbox" name="actif" value="1" checked> Actif à la commercialisation</label>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Enregistrer le produit</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

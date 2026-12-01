@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}{{ compte.numero_compte }} — COPEC-UCAO{% endblock %}
+{% block page_title %}Compte {{ compte.numero_compte }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Compte <span class="mono">{{ compte.numero_compte }}</span></h2>
+    <p class="page-subtitle">
+      Titulaire : {{ compte.membre_nom }} {{ compte.membre_prenoms }} ({{ compte.numero_membre }})
+      &bull; Produit : {{ compte.produit_nom }} ({{ compte.taux_interet_annuel }}%/an)
+    </p>
+  </div>
+  <div class="form-actions" style="margin-top: 0;">
+    <a href="{{ url_for('epargne.releve_pdf', compte_id=compte.id) }}" class="btn btn-secondary">Télécharger relevé PDF</a>
+    <button type="button" class="btn btn-secondary no-print" onclick="window.print()">Imprimer</button>
+    <a href="{{ url_for('epargne.comptes') }}" class="btn btn-secondary">Retour</a>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Solde disponible</div>
+    <div class="kpi-value">{{ compte.solde | fcfa }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Solde minimum</div>
+    <div class="kpi-value">{{ compte.solde_minimum | fcfa }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Plafond</div>
+    <div class="kpi-value">{{ (compte.plafond_solde | fcfa) if compte.plafond_solde > 0 else 'Illimité' }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Statut</div>
+    <div class="kpi-value">{{ compte.statut }}</div>
+  </div>
+</div>
+
+{% if compte.statut == 'ACTIF' and has_permission('epargne.operate') %}
+<div class="card no-print">
+  <h3 class="card-title">Nouvelle opération sur compte</h3>
+  <form method="post" action="{{ url_for('epargne.operation', compte_id=compte.id) }}" class="filter-bar">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="op_token" value="{{ op_token() }}">
+    <div class="form-group">
+      <label>Type</label>
+      <select name="type_op" required>
+        <option value="DEPOT">Dépôt</option>
+        <option value="RETRAIT">Retrait</option>
+        <option value="VIREMENT">Virement interne</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Montant (FCFA)</label>
+      <input type="number" name="montant" min="1" required>
+    </div>
+    <div class="form-group">
+      <label>Compte destinataire (si virement)</label>
+      <select name="compte_dest_id">
+        <option value="">--</option>
+        {% for ac in autres_comptes %}
+          <option value="{{ ac.id }}">{{ ac.numero_compte }} — {{ ac.nom }} {{ ac.prenoms }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group" style="flex: 1;">
+      <label>Motif</label>
+      <input type="text" name="motif" placeholder="Libellé de l'opération">
+    </div>
+    <button type="submit" class="btn btn-primary">Valider l'opération</button>
+  </form>
+</div>
+{% endif %}
+
+{% if compte.statut == 'ACTIF' and (has_permission('epargne.open') or has_permission('epargne.close')) %}
+<div class="card no-print">
+  <h3 class="card-title">Gestion périodique et clôture</h3>
+  <div class="form-actions" style="margin-top: 0;">
+    {% if has_permission('epargne.open') %}
+    <form method="post" action="{{ url_for('epargne.calculer_interets', compte_id=compte.id) }}" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-secondary">Calculer et créditer les intérêts ({{ compte.periodicite_interets }})</button>
+    </form>
+    {% endif %}
+    {% if has_permission('epargne.close') %}
+    <form method="post" action="{{ url_for('epargne.cloturer_compte', compte_id=compte.id) }}" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="motif" value="Clôture guichet">
+      <button type="submit" class="btn btn-danger">Clôturer le compte</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <h3 class="card-title">Relevé des mouvements</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Référence</th>
+          <th>Type</th>
+          <th>Motif</th>
+          <th class="num">Débit</th>
+          <th class="num">Crédit</th>
+          <th class="num">Solde après</th>
+          <th>Agent</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for mv in mouvements %}
+        <tr>
+          <td class="mono">{{ mv.horodatage }}</td>
+          <td class="mono">{{ mv.reference }}</td>
+          <td>{{ mv.type_mouvement }}</td>
+          <td>{{ mv.motif }}</td>
+          <td class="num">{{ (mv.montant | fcfa) if mv.sens == 'DEBIT' else '' }}</td>
+          <td class="num">{{ (mv.montant | fcfa) if mv.sens == 'CREDIT' else '' }}</td>
+          <td class="num"><strong>{{ mv.solde_apres | fcfa }}</strong></td>
+          <td>{{ mv.username or '--' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8">Aucun mouvement enregistré.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -139,3 +139,57 @@ CREATE TABLE IF NOT EXISTS membres_historique (
     motif TEXT DEFAULT ''
 );
 
+-- ============================================================================
+-- Unité de développement UD-03 : Épargne et comptes (Section 4.2)
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS produits_epargne (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT NOT NULL UNIQUE,
+    nom TEXT NOT NULL,
+    description TEXT DEFAULT '',
+    depot_minimum REAL NOT NULL DEFAULT 0,
+    solde_minimum REAL NOT NULL DEFAULT 0,
+    plafond_solde REAL NOT NULL DEFAULT 0, -- 0 = sans plafond
+    frais_ouverture REAL NOT NULL DEFAULT 0,
+    frais_tenue REAL NOT NULL DEFAULT 0,
+    taux_interet_annuel REAL NOT NULL DEFAULT 0, -- en pourcentage (ex: 3.5)
+    periodicite_interets TEXT NOT NULL DEFAULT 'ANNUELLE'
+        CHECK (periodicite_interets IN ('MENSUELLE', 'TRIMESTRIELLE', 'ANNUELLE')),
+    autorise INTEGER NOT NULL DEFAULT 1, -- Seuls les produits autorisés sont activables
+    actif INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS comptes_epargne (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    numero_compte TEXT NOT NULL UNIQUE,
+    membre_id INTEGER NOT NULL REFERENCES membres(id),
+    produit_id INTEGER NOT NULL REFERENCES produits_epargne(id),
+    agence_id INTEGER NOT NULL REFERENCES agences(id),
+    solde REAL NOT NULL DEFAULT 0,
+    statut TEXT NOT NULL DEFAULT 'ACTIF' CHECK (statut IN ('ACTIF', 'BLOQUE', 'CLOTURE')),
+    date_ouverture TEXT NOT NULL DEFAULT (date('now')),
+    date_cloture TEXT DEFAULT NULL,
+    cree_par INTEGER REFERENCES utilisateurs(id),
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS mouvements_epargne (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    reference TEXT NOT NULL UNIQUE,
+    compte_id INTEGER NOT NULL REFERENCES comptes_epargne(id),
+    type_mouvement TEXT NOT NULL CHECK (
+        type_mouvement IN ('DEPOT', 'RETRAIT', 'VIREMENT_DEBIT', 'VIREMENT_CREDIT', 'INTERETS', 'FRAIS', 'REGULARISATION', 'CLOTURE')
+    ),
+    sens TEXT NOT NULL CHECK (sens IN ('CREDIT', 'DEBIT')),
+    montant REAL NOT NULL CHECK (montant >= 0),
+    solde_avant REAL NOT NULL,
+    solde_apres REAL NOT NULL,
+    motif TEXT DEFAULT '',
+    utilisateur_id INTEGER REFERENCES utilisateurs(id),
+    agence_id INTEGER REFERENCES agences(id),
+    horodatage TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+
