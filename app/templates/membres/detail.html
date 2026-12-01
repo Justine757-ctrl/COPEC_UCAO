@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}{{ membre.numero_membre }} — COPEC-UCAO{% endblock %}
+{% block page_title %}Dossier membre {{ membre.numero_membre }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>{{ membre.nom }} {{ membre.prenoms }}</h2>
+    <p class="page-subtitle">
+      N° <span class="mono">{{ membre.numero_membre }}</span> &bull; {{ membre.type_membre }} &bull;
+      Agence {{ membre.agence_code }} ({{ membre.agence_nom }})
+    </p>
+  </div>
+  <div class="form-actions" style="margin-top: 0;">
+    {% if has_permission('membres.manage') %}
+      <a href="{{ url_for('membres.modifier', membre_id=membre.id) }}" class="btn btn-primary">Modifier</a>
+    {% endif %}
+    <a href="{{ url_for('membres.liste') }}" class="btn btn-secondary">Retour</a>
+  </div>
+</div>
+
+<div class="card">
+  <h3 class="card-title">Informations générales</h3>
+  <table>
+    <tbody>
+      <tr><th>Statut</th><td><span class="badge">{{ membre.statut }}</span></td><th>Téléphone</th><td class="mono">{{ membre.telephone }}</td></tr>
+      <tr><th>Profession / Activité</th><td>{{ membre.profession_activite or '--' }}</td><th>Email</th><td>{{ membre.email or '--' }}</td></tr>
+      <tr><th>Adresse</th><td>{{ membre.adresse or '--' }}</td><th>Date naissance</th><td>{{ membre.date_naissance or '--' }}</td></tr>
+      <tr><th>Consentement KYC</th><td>{{ 'Oui (' + membre.date_consentement_kyc + ')' if membre.consentement_kyc else 'Non' }}</td><th>Représentant légal</th><td>{{ membre.representant_legal or '--' }}</td></tr>
+    </tbody>
+  </table>
+
+  {% if has_permission('membres.manage') %}
+  <form method="post" action="{{ url_for('membres.changer_statut', membre_id=membre.id) }}" class="filter-bar" style="margin-top: 16px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-group">
+      <label for="statut">Changer le statut</label>
+      <select id="statut" name="statut">
+        <option value="ACTIF" {% if membre.statut == 'ACTIF' %}selected{% endif %}>ACTIF</option>
+        <option value="SUSPENDU" {% if membre.statut == 'SUSPENDU' %}selected{% endif %}>SUSPENDU</option>
+        <option value="CLOTURE" {% if membre.statut == 'CLOTURE' %}selected{% endif %}>CLOTURE</option>
+      </select>
+    </div>
+    <div class="form-group" style="flex: 1;">
+      <label for="motif">Motif</label>
+      <input type="text" id="motif" name="motif" placeholder="Justification du changement de statut">
+    </div>
+    <button type="submit" class="btn btn-secondary">Appliquer</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h3 class="card-title">Pièces justificatives</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Numéro</th>
+          <th>Émission</th>
+          <th>Expiration</th>
+          <th>Statut</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in pieces %}
+        <tr>
+          <td>{{ p.type_piece }}</td>
+          <td class="mono">{{ p.numero_piece }}</td>
+          <td>{{ p.date_emission or '--' }}</td>
+          <td>{{ p.date_expiration or '--' }}</td>
+          <td><span class="badge">{{ p.statut_verification }}</span></td>
+          <td>
+            {% if has_permission('membres.manage') and p.statut_verification == 'EN_ATTENTE' %}
+              <form method="post" action="{{ url_for('membres.verifier_piece', piece_id=p.id) }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="statut_verification" value="VERIFIEE">
+                <button type="submit" class="btn btn-primary btn-sm">Vérifier</button>
+              </form>
+              <form method="post" action="{{ url_for('membres.verifier_piece', piece_id=p.id) }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="statut_verification" value="REJETEE">
+                <button type="submit" class="btn btn-danger btn-sm">Rejeter</button>
+              </form>
+            {% else %}
+              --
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6">Aucune pièce enregistrée.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if has_permission('membres.manage') %}
+  <form method="post" action="{{ url_for('membres.ajouter_piece', membre_id=membre.id) }}" class="filter-bar" style="margin-top: 14px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-group">
+      <label>Type de pièce</label>
+      <select name="type_piece" required>
+        <option value="CNI">CNI</option>
+        <option value="PASSEPORT">Passeport</option>
+        <option value="CARTE_ELECTEUR">Carte d'électeur</option>
+        <option value="RCCM">RCCM</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Numéro</label>
+      <input type="text" name="numero_piece" required>
+    </div>
+    <div class="form-group">
+      <label>Émission</label>
+      <input type="date" name="date_emission">
+    </div>
+    <div class="form-group">
+      <label>Expiration</label>
+      <input type="date" name="date_expiration">
+    </div>
+    <button type="submit" class="btn btn-secondary">Ajouter pièce</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h3 class="card-title">Historique des modifications</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Date</th><th>Utilisateur</th><th>Champ</th><th>Avant</th><th>Après</th><th>Motif</th></tr>
+      </thead>
+      <tbody>
+        {% for h in historique %}
+        <tr>
+          <td class="mono">{{ h.horodatage }}</td>
+          <td>{{ h.username or 'SYSTEM' }}</td>
+          <td>{{ h.champ }}</td>
+          <td>{{ h.ancienne_valeur }}</td>
+          <td>{{ h.nouvelle_valeur }}</td>
+          <td>{{ h.motif }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6">Aucune modification enregistrée.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -88,3 +88,54 @@ BEFORE DELETE ON audit_logs
 BEGIN
     SELECT RAISE(ABORT, 'Suppression interdite sur le journal audit');
 END;
+
+-- ============================================================================
+-- Unité de développement UD-02 : Gestion des membres et clients (Section 4.1)
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS membres (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    numero_membre TEXT NOT NULL UNIQUE,
+    type_membre TEXT NOT NULL CHECK (type_membre IN ('PHYSIQUE', 'MORALE', 'GROUPEMENT')),
+    nom TEXT NOT NULL,
+    prenoms TEXT DEFAULT '',
+    date_naissance TEXT DEFAULT '',
+    sexe TEXT DEFAULT '',
+    profession_activite TEXT DEFAULT '',
+    telephone TEXT NOT NULL,
+    email TEXT DEFAULT '',
+    adresse TEXT DEFAULT '',
+    representant_legal TEXT DEFAULT '',
+    agence_id INTEGER NOT NULL REFERENCES agences(id),
+    statut TEXT NOT NULL DEFAULT 'ACTIF' CHECK (statut IN ('ACTIF', 'SUSPENDU', 'CLOTURE')),
+    consentement_kyc INTEGER NOT NULL DEFAULT 0,
+    date_consentement_kyc TEXT DEFAULT '',
+    cree_par INTEGER REFERENCES utilisateurs(id),
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS pieces_justificatives (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    membre_id INTEGER NOT NULL REFERENCES membres(id),
+    type_piece TEXT NOT NULL,
+    numero_piece TEXT NOT NULL,
+    date_emission TEXT DEFAULT '',
+    date_expiration TEXT DEFAULT '',
+    statut_verification TEXT NOT NULL DEFAULT 'EN_ATTENTE'
+        CHECK (statut_verification IN ('EN_ATTENTE', 'VERIFIEE', 'REJETEE', 'EXPIREE')),
+    verifie_par INTEGER REFERENCES utilisateurs(id),
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS membres_historique (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    membre_id INTEGER NOT NULL REFERENCES membres(id),
+    horodatage TEXT NOT NULL DEFAULT (datetime('now')),
+    utilisateur_id INTEGER REFERENCES utilisateurs(id),
+    champ TEXT NOT NULL,
+    ancienne_valeur TEXT DEFAULT '',
+    nouvelle_valeur TEXT DEFAULT '',
+    motif TEXT DEFAULT ''
+);
+

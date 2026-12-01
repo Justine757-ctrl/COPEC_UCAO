@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Modifier' if membre else 'Nouveau' }} membre — COPEC-UCAO{% endblock %}
+{% block page_title %}{{ 'Modifier le dossier' if membre else 'Adhésion / Nouveau membre' }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>{{ 'Modification : ' + membre.numero_membre if membre else 'Création d’un dossier membre' }}</h2>
+  </div>
+  <a href="{{ url_for('membres.liste') }}" class="btn btn-secondary">Retour à la liste</a>
+</div>
+
+<div class="card">
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      {% if not membre %}
+      <div class="form-group">
+        <label for="type_membre">Type de client</label>
+        <select id="type_membre" name="type_membre" required>
+          <option value="PHYSIQUE">Personne physique</option>
+          <option value="MORALE">Personne morale</option>
+          <option value="GROUPEMENT">Groupement</option>
+        </select>
+      </div>
+      {% if has_global_agency_access() %}
+      <div class="form-group">
+        <label for="agence_id">Agence de rattachement</label>
+        <select id="agence_id" name="agence_id">
+          {% for a in agences %}
+            <option value="{{ a.id }}" {% if a.id == g.user.agence_id %}selected{% endif %}>{{ a.code }} - {{ a.nom }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      {% endif %}
+
+      <div class="form-group">
+        <label for="nom">Nom / Raison sociale *</label>
+        <input type="text" id="nom" name="nom" value="{{ membre.nom if membre else '' }}" required>
+      </div>
+      <div class="form-group">
+        <label for="prenoms">Prénoms</label>
+        <input type="text" id="prenoms" name="prenoms" value="{{ membre.prenoms if membre else '' }}">
+      </div>
+
+      {% if not membre %}
+      <div class="form-group">
+        <label for="date_naissance">Date de naissance / création</label>
+        <input type="date" id="date_naissance" name="date_naissance">
+      </div>
+      <div class="form-group">
+        <label for="sexe">Sexe (si personne physique)</label>
+        <select id="sexe" name="sexe">
+          <option value="">--</option>
+          <option value="F">Féminin</option>
+          <option value="M">Masculin</option>
+        </select>
+      </div>
+      {% endif %}
+
+      <div class="form-group">
+        <label for="telephone">Téléphone *</label>
+        <input type="text" id="telephone" name="telephone" value="{{ membre.telephone if membre else '' }}" required>
+      </div>
+      <div class="form-group">
+        <label for="email">Courriel</label>
+        <input type="email" id="email" name="email" value="{{ membre.email if membre else '' }}">
+      </div>
+      <div class="form-group">
+        <label for="profession_activite">Profession / Activité</label>
+        <input type="text" id="profession_activite" name="profession_activite" value="{{ membre.profession_activite if membre else '' }}">
+      </div>
+      <div class="form-group">
+        <label for="adresse">Adresse</label>
+        <input type="text" id="adresse" name="adresse" value="{{ membre.adresse if membre else '' }}">
+      </div>
+      <div class="form-group">
+        <label for="representant_legal">Représentant légal (si morale/groupement)</label>
+        <input type="text" id="representant_legal" name="representant_legal" value="{{ membre.representant_legal if membre else '' }}">
+      </div>
+    </div>
+
+    {% if not membre %}
+    <h3 class="card-title" style="margin-top: 18px;">Pièce justificative &amp; Consentement KYC</h3>
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="type_piece">Type de pièce</label>
+        <select id="type_piece" name="type_piece">
+          <option value="">-- Aucune pour l'instant --</option>
+          <option value="CNI">Carte Nationale d'Identité (CNI)</option>
+          <option value="PASSEPORT">Passeport</option>
+          <option value="CARTE_ELECTEUR">Carte d'électeur</option>
+          <option value="RCCM">RCCM / Statuts</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="numero_piece">Numéro de pièce</label>
+        <input type="text" id="numero_piece" name="numero_piece">
+      </div>
+      <div class="form-group">
+        <label for="date_emission">Date d'émission</label>
+        <input type="date" id="date_emission" name="date_emission">
+      </div>
+      <div class="form-group">
+        <label for="date_expiration">Date d'expiration</label>
+        <input type="date" id="date_expiration" name="date_expiration">
+      </div>
+    </div>
+
+    <div class="form-group" style="margin-top: 12px;">
+      <label style="font-weight: normal;">
+        <input type="checkbox" name="consentement_kyc" value="1" required>
+        Le membre a donné son consentement éclairé et fourni les informations KYC requises.
+      </label>
+    </div>
+    {% endif %}
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Enregistrer le dossier</button>
+      <a href="{{ url_for('membres.liste') }}" class="btn btn-secondary">Annuler</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
