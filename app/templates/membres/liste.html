@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Membres &amp; Clients — COPEC-UCAO{% endblock %}
+{% block page_title %}Gestion des membres et clients{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Dossiers Membres &amp; Clients</h2>
+    <p class="page-subtitle">Identification, recherche multicritère et suivi KYC</p>
+  </div>
+  {% if has_permission('membres.manage') %}
+    <a href="{{ url_for('membres.creer') }}" class="btn btn-primary">+ Nouveau membre</a>
+  {% endif %}
+</div>
+
+<div class="card">
+  <form method="get" class="filter-bar">
+    <div class="form-group" style="flex: 1;">
+      <label for="q">Recherche (N°, nom, prénom, téléphone)</label>
+      <input type="text" id="q" name="q" value="{{ filtres.q }}" placeholder="Ex : MBR-2026 ou Koffi...">
+    </div>
+    <div class="form-group">
+      <label for="type_membre">Type</label>
+      <select id="type_membre" name="type_membre">
+        <option value="">Tous</option>
+        <option value="PHYSIQUE" {% if filtres.type_membre == 'PHYSIQUE' %}selected{% endif %}>Personne physique</option>
+        <option value="MORALE" {% if filtres.type_membre == 'MORALE' %}selected{% endif %}>Personne morale</option>
+        <option value="GROUPEMENT" {% if filtres.type_membre == 'GROUPEMENT' %}selected{% endif %}>Groupement</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="statut">Statut</label>
+      <select id="statut" name="statut">
+        <option value="">Tous</option>
+        <option value="ACTIF" {% if filtres.statut == 'ACTIF' %}selected{% endif %}>Actif</option>
+        <option value="SUSPENDU" {% if filtres.statut == 'SUSPENDU' %}selected{% endif %}>Suspendu</option>
+        <option value="CLOTURE" {% if filtres.statut == 'CLOTURE' %}selected{% endif %}>Clôturé</option>
+      </select>
+    </div>
+    {% if has_global_agency_access() %}
+    <div class="form-group">
+      <label for="agence_id">Agence</label>
+      <select id="agence_id" name="agence_id">
+        <option value="">Toutes</option>
+        {% for a in agences %}
+          <option value="{{ a.id }}" {% if filtres.agence_id == a.id|string %}selected{% endif %}>{{ a.code }} - {{ a.nom }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <button type="submit" class="btn btn-primary">Filtrer</button>
+    <a href="{{ url_for('membres.liste') }}" class="btn btn-secondary">Réinitialiser</a>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>N° Membre</th>
+          <th>Nom / Raison sociale</th>
+          <th>Type</th>
+          <th>Téléphone</th>
+          <th>Agence</th>
+          <th>Statut</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in membres %}
+        <tr>
+          <td class="mono"><a href="{{ url_for('membres.detail', membre_id=m.id) }}">{{ m.numero_membre }}</a></td>
+          <td><strong>{{ m.nom }}</strong> {{ m.prenoms }}</td>
+          <td>{{ m.type_membre }}</td>
+          <td class="mono">{{ m.telephone }}</td>
+          <td>{{ m.agence_code }}</td>
+          <td>
+            {% if m.statut == 'ACTIF' %}
+              <span class="badge badge-success">ACTIF</span>
+            {% elif m.statut == 'SUSPENDU' %}
+              <span class="badge badge-warning">SUSPENDU</span>
+            {% else %}
+              <span class="badge badge-danger">CLOTURE</span>
+            {% endif %}
+          </td>
+          <td><a href="{{ url_for('membres.detail', membre_id=m.id) }}" class="btn btn-secondary btn-sm">Consulter</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7">Aucun membre trouvé.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
