@@ -192,4 +192,104 @@ CREATE TABLE IF NOT EXISTS mouvements_epargne (
     horodatage TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- ============================================================================
+-- Unité de développement UD-04 : Gestion des crédits & recouvrement (Section 4.3)
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS produits_credit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT NOT NULL UNIQUE,
+    nom TEXT NOT NULL,
+    description TEXT DEFAULT '',
+    montant_min REAL NOT NULL DEFAULT 50000,
+    montant_max REAL NOT NULL DEFAULT 5000000,
+    duree_min INTEGER NOT NULL DEFAULT 3,
+    duree_max INTEGER NOT NULL DEFAULT 36,
+    taux_interet_annuel REAL NOT NULL DEFAULT 18.0,
+    periodicite TEXT NOT NULL DEFAULT 'MENSUELLE'
+        CHECK (periodicite IN ('HEBDOMADAIRE', 'MENSUELLE', 'TRIMESTRIELLE')),
+    methode_calcul TEXT NOT NULL DEFAULT 'LINEAIRE'
+        CHECK (methode_calcul IN ('LINEAIRE', 'DEGRESSIF')),
+    frais_dossier_taux REAL NOT NULL DEFAULT 1.5,
+    taux_penalite REAL NOT NULL DEFAULT 2.0,
+    autorise INTEGER NOT NULL DEFAULT 1,
+    actif INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS credits (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    numero_credit TEXT NOT NULL UNIQUE,
+    membre_id INTEGER NOT NULL REFERENCES membres(id),
+    produit_id INTEGER NOT NULL REFERENCES produits_credit(id),
+    agence_id INTEGER NOT NULL REFERENCES agences(id),
+    montant_demande REAL NOT NULL,
+    montant_approuve REAL DEFAULT 0,
+    solde_capital_restant REAL NOT NULL DEFAULT 0,
+    duree INTEGER NOT NULL,
+    objet TEXT NOT NULL,
+    revenus_mensuels REAL NOT NULL DEFAULT 0,
+    charges_mensuelles REAL NOT NULL DEFAULT 0,
+    garanties_description TEXT DEFAULT '',
+    caution_nom TEXT DEFAULT '',
+    avis_agent TEXT DEFAULT '',
+    avis_comite TEXT DEFAULT '',
+    statut TEXT NOT NULL DEFAULT 'RECEPTION'
+        CHECK (statut IN ('RECEPTION', 'INSTRUCTION', 'ANALYSE', 'APPROUVE', 'REJETE', 'EN_COURS', 'EN_RETARD', 'REMBOURSE', 'REECHELONNE', 'PERTE')),
+    cree_par INTEGER REFERENCES utilisateurs(id),
+    instruit_par INTEGER REFERENCES utilisateurs(id),
+    decide_par INTEGER REFERENCES utilisateurs(id),
+    decaisse_par INTEGER REFERENCES utilisateurs(id),
+    date_demande TEXT NOT NULL DEFAULT (date('now')),
+    date_decision TEXT DEFAULT NULL,
+    date_decaissement TEXT DEFAULT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS echeances_credit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    credit_id INTEGER NOT NULL REFERENCES credits(id),
+    numero_echeance INTEGER NOT NULL,
+    date_echeance TEXT NOT NULL,
+    capital_du REAL NOT NULL,
+    interet_du REAL NOT NULL,
+    frais_du REAL NOT NULL DEFAULT 0,
+    total_du REAL NOT NULL,
+    capital_paye REAL NOT NULL DEFAULT 0,
+    interet_paye REAL NOT NULL DEFAULT 0,
+    frais_paye REAL NOT NULL DEFAULT 0,
+    solde_capital_apres REAL NOT NULL DEFAULT 0,
+    statut TEXT NOT NULL DEFAULT 'A_VENIR'
+        CHECK (statut IN ('A_VENIR', 'PARTIELLE', 'PAYEE', 'EN_RETARD'))
+);
+
+CREATE TABLE IF NOT EXISTS remboursements_credit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    reference TEXT NOT NULL UNIQUE,
+    credit_id INTEGER NOT NULL REFERENCES credits(id),
+    type_remboursement TEXT NOT NULL DEFAULT 'NORMAL'
+        CHECK (type_remboursement IN ('NORMAL', 'PARTIEL', 'ANTICIPE', 'TOTAL')),
+    montant_total REAL NOT NULL,
+    part_capital REAL NOT NULL DEFAULT 0,
+    part_interet REAL NOT NULL DEFAULT 0,
+    part_frais REAL NOT NULL DEFAULT 0,
+    motif TEXT DEFAULT '',
+    utilisateur_id INTEGER REFERENCES utilisateurs(id),
+    agence_id INTEGER REFERENCES agences(id),
+    date_remboursement TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS recouvrement_actions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    credit_id INTEGER NOT NULL REFERENCES credits(id),
+    type_action TEXT NOT NULL CHECK (type_action IN ('RELANCE', 'PROMESSE', 'VISITE', 'REECHELONNEMENT', 'RESTRUCTURATION', 'PASSAGE_PERTE')),
+    date_action TEXT NOT NULL DEFAULT (date('now')),
+    date_promesse TEXT DEFAULT '',
+    montant_promis REAL DEFAULT 0,
+    commentaire TEXT NOT NULL,
+    utilisateur_id INTEGER REFERENCES utilisateurs(id),
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+
 

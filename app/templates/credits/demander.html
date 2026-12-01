@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Demande de crédit — COPEC-UCAO{% endblock %}
+{% block page_title %}Nouvelle demande de crédit{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>Enregistrer une demande de crédit</h2>
+  <a href="{{ url_for('credits.liste') }}" class="btn btn-secondary">Retour</a>
+</div>
+
+<div class="card">
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Membre emprunteur *</label>
+        <select name="membre_id" required>
+          <option value="">-- Sélectionner --</option>
+          {% for m in membres %}
+            <option value="{{ m.id }}">{{ m.numero_membre }} — {{ m.nom }} {{ m.prenoms }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Produit de crédit *</label>
+        <select name="produit_id" required>
+          {% for p in produits %}
+            <option value="{{ p.id }}">{{ p.code }} — {{ p.nom }} ({{ p.taux_interet_annuel }}%, {{ p.methode_calcul }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group"><label>Montant demandé (FCFA) *</label><input type="number" name="montant_demande" required min="1000"></div>
+      <div class="form-group"><label>Durée (nb échéances) *</label><input type="number" name="duree" required min="1" value="6"></div>
+      <div class="form-group"><label>Objet du financement *</label><input type="text" name="objet" required></div>
+      <div class="form-group"><label>Revenus mensuels estimés (FCFA)</label><input type="number" name="revenus_mensuels" value="0"></div>
+      <div class="form-group"><label>Charges mensuelles (FCFA)</label><input type="number" name="charges_mensuelles" value="0"></div>
+      <div class="form-group"><label>Caution / Aval</label><input type="text" name="caution_nom"></div>
+      <div class="form-group"><label>Garanties proposées</label><input type="text" name="garanties_description"></div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Soumettre la demande</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

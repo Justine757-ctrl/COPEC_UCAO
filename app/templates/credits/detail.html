@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}{{ credit.numero_credit }} — COPEC-UCAO{% endblock %}
+{% block page_title %}Dossier de crédit {{ credit.numero_credit }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Crédit <span class="mono">{{ credit.numero_credit }}</span> — <span class="badge">{{ credit.statut }}</span></h2>
+    <p class="page-subtitle">
+      Emprunteur : {{ credit.membre_nom }} {{ credit.membre_prenoms }} ({{ credit.numero_membre }})
+      &bull; Produit : {{ credit.produit_nom }} ({{ credit.methode_calcul }}, {{ credit.taux_interet_annuel }}%)
+    </p>
+  </div>
+  <div class="form-actions" style="margin-top: 0;">
+    {% if echeances %}
+      <a href="{{ url_for('credits.echeancier_pdf', credit_id=credit.id) }}" class="btn btn-secondary">Échéancier PDF</a>
+    {% endif %}
+    <button type="button" class="btn btn-secondary no-print" onclick="window.print()">Imprimer</button>
+    <a href="{{ url_for('credits.liste') }}" class="btn btn-secondary">Retour</a>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-label">Montant demandé</div><div class="kpi-value">{{ credit.montant_demande | fcfa }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Montant approuvé</div><div class="kpi-value">{{ credit.montant_approuve | fcfa }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Capital restant dû</div><div class="kpi-value">{{ credit.solde_capital_restant | fcfa }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Capacité nette / mois</div><div class="kpi-value">{{ (credit.revenus_mensuels - credit.charges_mensuelles) | fcfa }}</div></div>
+</div>
+
+<div class="card">
+  <h3 class="card-title">Dossier &amp; Circuit de validation humaine</h3>
+  <table>
+    <tbody>
+      <tr><th>Objet</th><td>{{ credit.objet }}</td><th>Durée</th><td>{{ credit.duree }} ({{ credit.periodicite }})</td></tr>
+      <tr><th>Garanties</th><td>{{ credit.garanties_description or '--' }}</td><th>Caution</th><td>{{ credit.caution_nom or '--' }}</td></tr>
+      <tr><th>Créé par</th><td>{{ credit.cree_par_nom or '--' }}</td><th>Décidé par</th><td>{{ credit.decide_par_nom or '--' }}</td></tr>
+      <tr><th>Avis agent</th><td>{{ credit.avis_agent or '--' }}</td><th>Avis comité</th><td>{{ credit.avis_comite or '--' }}</td></tr>
+    </tbody>
+  </table>
+
+  {% if credit.statut in ('RECEPTION', 'INSTRUCTION') and has_permission('credits.instruct') %}
+  <form method="post" action="{{ url_for('credits.instruire', credit_id=credit.id) }}" class="filter-bar no-print" style="margin-top: 14px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-group">
+      <label>Étape suivante</label>
+      <select name="etape">
+        <option value="INSTRUCTION">Instruction</option>
+        <option value="ANALYSE" selected>Analyse (prêt pour comité)</option>
+      </select>
+    </div>
+    <div class="form-group" style="flex: 1;">
+      <label>Avis motivé de l'agent *</label>
+      <input type="text" name="avis_agent" required placeholder="Analyse capacité de remboursement et garanties">
+    </div>
+    <button type="submit" class="btn btn-primary">Valider l'instruction</button>
+  </form>
+  {% endif %}
+
+  {% if credit.statut in ('INSTRUCTION', 'ANALYSE') and has_permission('credits.decide') %}
+  <form method="post" action="{{ url_for('credits.decider', credit_id=credit.id) }}" class="filter-bar no-print" style="margin-top: 14px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-group">
+      <label>Décision du comité (seuil agence: {{ seuil_agence | fcfa }})</label>
+      <select name="decision" required>
+        <option value="APPROUVE">Approuver</option>
+        <option value="REJETE">Rejeter</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Montant approuvé (FCFA)</label>
+      <input type="number" name="montant_approuve" value="{{ credit.montant_demande | int }}">
+    </div>
+    <div class="form-group" style="flex: 1;">
+      <label>Observations comité</label>
+      <input type="text" name="avis_comite" placeholder="Conditions ou motif de décision">
+    </div>
+    <button type="submit" class="btn btn-primary">Enregistrer décision</button>
+  </form>
+  {% endif %}
+
+  {% if credit.statut == 'APPROUVE' and has_permission('credits.disburse') %}
+  <form method="post" action="{{ url_for('credits.decaisser', credit_id=credit.id) }}" class="form-actions no-print">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="op_token" value="{{ op_token() }}">
+    <button type="submit" class="btn btn-primary">Décaisser le crédit et générer l'échéancier</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if credit.statut in ('EN_COURS', 'EN_RETARD', 'REECHELONNE') and has_permission('credits.repay') %}
+<div class="card no-print">
+  <h3 class="card-title">Enregistrer un remboursement</h3>
+  <form method="post" action="{{ url_for('credits.rembourser', credit_id=credit.id) }}" class="filter-bar">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="op_token" value="{{ op_token() }}">
+    <div class="form-group">
+      <label>Type</label>
+      <select name="type_remboursement">
+        <option value="NORMAL">Échéance normale</option>
+        <option value="PARTIEL">Partiel</option>
+        <option value="ANTICIPE">Anticipé</option>
+        <option value="TOTAL">Solde total</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Montant versé (FCFA) *</label>
+      <input type="number" name="montant" min="1" required>
+    </div>
+    <div class="form-group" style="flex: 1;">
+      <label>Motif / Observation</label>
+      <input type="text" name="motif">
+    </div>
+    <button type="submit" class="btn btn-primary">Enregistrer remboursement</button>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  <h3 class="card-title">{{ 'Échéancier contractuel' if echeances else 'Simulation indicative (avant décaissement)' }}</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>N°</th>
+          <th>Date échéance</th>
+          <th class="num">Capital dû</th>
+          <th class="num">Intérêt dû</th>
+          <th class="num">Frais</th>
+          <th class="num">Total dû</th>
+          <th class="num">Payé</th>
+          <th>Statut</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if echeances %}
+          {% for e in echeances %}
+          <tr>
+            <td>{{ e.numero_echeance }}</td>
+            <td class="mono">{{ e.date_echeance }}</td>
+            <td class="num">{{ e.capital_du | fcfa }}</td>
+            <td class="num">{{ e.interet_du | fcfa }}</td>
+            <td class="num">{{ e.frais_du | fcfa }}</td>
+            <td class="num"><strong>{{ e.total_du | fcfa }}</strong></td>
+            <td class="num">{{ (e.capital_paye + e.interet_paye + e.frais_paye) | fcfa }}</td>
+            <td><span class="badge">{{ e.statut }}</span></td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          {% for a in apercu %}
+          <tr>
+            <td>{{ a.numero_echeance }}</td>
+            <td class="mono">{{ a.date_echeance }}</td>
+            <td class="num">{{ a.capital_du | fcfa }}</td>
+            <td class="num">{{ a.interet_du | fcfa }}</td>
+            <td class="num">{{ a.frais_du | fcfa }}</td>
+            <td class="num">{{ a.total_du | fcfa }}</td>
+            <td class="num">0 FCFA</td>
+            <td><span class="badge">SIMULATION</span></td>
+          </tr>
+          {% endfor %}
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if has_permission('credits.recover') %}
+<div class="card no-print">
+  <h3 class="card-title">Suivi des impayés et recouvrement</h3>
+  <form method="post" action="{{ url_for('credits.recouvrement', credit_id=credit.id) }}" class="filter-bar">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-group">
+      <label>Action</label>
+      <select name="type_action">
+        <option value="RELANCE">Relance</option>
+        <option value="PROMESSE">Promesse de paiement</option>
+        <option value="VISITE">Visite terrain</option>
+        <option value="REECHELONNEMENT">Rééchelonnement</option>
+        {% if has_permission('credits.writeoff') %}
+          <option value="PASSAGE_PERTE">Passage en perte</option>
+        {% endif %}
+      </select>
+    </div>
+    <div class="form-group"><label>Date promesse</label><input type="date" name="date_promesse"></div>
+    <div class="form-group"><label>Montant promis</label><input type="number" name="montant_promis" value="0"></div>
+    <div class="form-group" style="flex: 1;"><label>Compte rendu *</label><input type="text" name="commentaire" required></div>
+    <button type="submit" class="btn btn-secondary">Tracer action</button>
+  </form>
+
+  <div class="table-wrap" style="margin-top: 12px;">
+    <table>
+      <thead><tr><th>Date</th><th>Action</th><th>Promesse</th><th>Commentaire</th><th>Agent</th></tr></thead>
+      <tbody>
+        {% for a in actions_rec %}
+        <tr>
+          <td class="mono">{{ a.date_action }}</td>
+          <td><span class="badge">{{ a.type_action }}</span></td>
+          <td>{{ a.date_promesse }} {{ (a.montant_promis | fcfa) if a.montant_promis else '' }}</td>
+          <td>{{ a.commentaire }}</td>
+          <td>{{ a.username or '--' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5">Aucune action de recouvrement enregistrée.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Produits de crédit — COPEC-UCAO{% endblock %}
+{% block page_title %}Paramétrage des produits de crédit{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>Catalogue des produits de crédit</h2>
+  <a href="{{ url_for('credits.liste') }}" class="btn btn-secondary">Retour aux crédits</a>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Nom</th>
+          <th class="num">Montant min/max</th>
+          <th>Durée min/max</th>
+          <th class="num">Taux / an</th>
+          <th>Méthode</th>
+          <th>Périodicité</th>
+          <th>Autorisé</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in produits %}
+        <tr>
+          <td class="mono">{{ p.code }}</td>
+          <td>{{ p.nom }}</td>
+          <td class="num">{{ p.montant_min | fcfa }} – {{ p.montant_max | fcfa }}</td>
+          <td>{{ p.duree_min }} – {{ p.duree_max }}</td>
+          <td class="num">{{ p.taux_interet_annuel }} %</td>
+          <td>{{ p.methode_calcul }}</td>
+          <td>{{ p.periodicite }}</td>
+          <td><span class="badge">{{ 'Oui' if p.autorise and p.actif else 'Non' }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h3 class="card-title">Créer ou modifier un produit</h3>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <div class="form-group"><label>Code *</label><input type="text" name="code" required></div>
+      <div class="form-group"><label>Nom *</label><input type="text" name="nom" required></div>
+      <div class="form-group"><label>Montant min (FCFA)</label><input type="number" name="montant_min" value="50000"></div>
+      <div class="form-group"><label>Montant max (FCFA)</label><input type="number" name="montant_max" value="3000000"></div>
+      <div class="form-group"><label>Durée min (échéances)</label><input type="number" name="duree_min" value="3"></div>
+      <div class="form-group"><label>Durée max (échéances)</label><input type="number" name="duree_max" value="24"></div>
+      <div class="form-group"><label>Taux annuel (%)</label><input type="number" step="0.1" name="taux_interet_annuel" value="18"></div>
+      <div class="form-group"><label>Périodicité</label>
+        <select name="periodicite">
+          <option value="MENSUELLE">Mensuelle</option>
+          <option value="HEBDOMADAIRE">Hebdomadaire</option>
+          <option value="TRIMESTRIELLE">Trimestrielle</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Méthode de calcul</label>
+        <select name="methode_calcul">
+          <option value="LINEAIRE">Linéaire</option>
+          <option value="DEGRESSIF">Dégressif</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Frais de dossier (%)</label><input type="number" step="0.1" name="frais_dossier_taux" value="1.5"></div>
+      <div class="form-group"><label>Pénalité retard (%)</label><input type="number" step="0.1" name="taux_penalite" value="2.0"></div>
+    </div>
+    <div class="form-actions">
+      <label><input type="checkbox" name="autorise" value="1" checked> Autorisé</label>
+      <label><input type="checkbox" name="actif" value="1" checked> Actif</label>
+    </div>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">Enregistrer</button></div>
+  </form>
+</div>
+{% endblock %}
