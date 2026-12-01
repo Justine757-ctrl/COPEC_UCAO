@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Ouvrir un compte — COPEC-UCAO{% endblock %}
+{% block page_title %}Ouverture de compte d'épargne{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h2>Ouvrir un compte d'épargne</h2>
+  <a href="{{ url_for('epargne.comptes') }}" class="btn btn-secondary">Retour</a>
+</div>
+
+<div class="card" style="max-width: 640px;">
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-group">
+      <label for="membre_id">Membre actif *</label>
+      <select id="membre_id" name="membre_id" required>
+        <option value="">-- Sélectionner un membre --</option>
+        {% for m in membres %}
+          <option value="{{ m.id }}">{{ m.numero_membre }} — {{ m.nom }} {{ m.prenoms }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="produit_id">Produit autorisé *</label>
+      <select id="produit_id" name="produit_id" required>
+        <option value="">-- Sélectionner un produit --</option>
+        {% for p in produits %}
+          <option value="{{ p.id }}">
+            {{ p.code }} — {{ p.nom }} (Dépôt min: {{ p.depot_minimum | fcfa }}, Taux: {{ p.taux_interet_annuel }}%)
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="depot_initial">Dépôt initial (FCFA) *</label>
+      <input type="number" id="depot_initial" name="depot_initial" min="0" required value="5000">
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Ouvrir le compte</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

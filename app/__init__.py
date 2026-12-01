@@ -51,11 +51,12 @@ def create_app(test_config=None):
     app.jinja_env.globals["has_endpoint"] = lambda name: name in app.view_functions
 
     # Enregistrement des modules actifs (chaque unité s'enregistre ici)
-    from app.modules import auth, dashboard, membres
+    from app.modules import auth, dashboard, epargne, membres
 
     app.register_blueprint(auth.bp)
     app.register_blueprint(dashboard.bp)
     app.register_blueprint(membres.bp)
+    app.register_blueprint(epargne.bp)
 
     # Pages d'erreur sobres sans divulgation technique (Section 7.1)
     @app.errorhandler(403)

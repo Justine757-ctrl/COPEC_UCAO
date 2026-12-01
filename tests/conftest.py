@@ -33,7 +33,11 @@ def get_csrf(client, url="/login"):
 
 
 def login_as(client, username, password="Copec@2026!"):
-    """Connecte un utilisateur de test en respectant le jeton CSRF."""
+    """Connecte un utilisateur de test en respectant le jeton CSRF (déconnecte l'ancien si besoin)."""
+    resp = client.get("/login")
+    if resp.status_code == 302:
+        csrf_out = get_csrf(client, "/")
+        client.post("/logout", data={"csrf_token": csrf_out})
     csrf = get_csrf(client, "/login")
     return client.post(
         "/login",

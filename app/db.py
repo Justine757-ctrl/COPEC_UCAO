@@ -290,3 +290,18 @@ def seed_initial_data(conn):
                 """,
                 (uname, nom, email, pwd_hash, role_id, ag_id),
             )
+
+    # Produits d'épargne initiaux (si la table existe)
+    has_epargne = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'produits_epargne'"
+    ).fetchone()
+    if has_epargne and conn.execute("SELECT COUNT(*) FROM produits_epargne").fetchone()[0] == 0:
+        conn.execute(
+            """
+            INSERT INTO produits_epargne
+                (code, nom, description, depot_minimum, solde_minimum, plafond_solde, frais_ouverture, frais_tenue, taux_interet_annuel, periodicite_interets, autorise, actif)
+            VALUES
+                ('EPG-ORD', 'Épargne Ordinaire', 'Compte d''épargne standard à vue', 5000, 2000, 0, 1000, 500, 3.5, 'ANNUELLE', 1, 1),
+                ('EPG-PRJ', 'Épargne Projet', 'Épargne rémunérée avec plafond', 10000, 5000, 5000000, 1000, 0, 4.5, 'TRIMESTRIELLE', 1, 1)
+            """
+        )

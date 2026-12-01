@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Épargne &amp; Comptes — COPEC-UCAO{% endblock %}
+{% block page_title %}Épargne et comptes membres{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Comptes d'épargne et dépôts</h2>
+    <p class="page-subtitle">Consultation, opérations autorisées et relevés</p>
+  </div>
+  <div class="form-actions" style="margin-top: 0;">
+    {% if has_permission('epargne.config') %}
+      <a href="{{ url_for('epargne.produits') }}" class="btn btn-secondary">Paramétrer les produits</a>
+    {% endif %}
+    {% if has_permission('epargne.open') %}
+      <a href="{{ url_for('epargne.ouvrir') }}" class="btn btn-primary">+ Ouvrir un compte</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" class="filter-bar">
+    <div class="form-group" style="flex: 1;">
+      <label for="q">Recherche (N° compte, N° membre, nom)</label>
+      <input type="text" id="q" name="q" value="{{ filtres.q }}">
+    </div>
+    <div class="form-group">
+      <label for="statut">Statut</label>
+      <select id="statut" name="statut">
+        <option value="">Tous</option>
+        <option value="ACTIF" {% if filtres.statut == 'ACTIF' %}selected{% endif %}>Actif</option>
+        <option value="BLOQUE" {% if filtres.statut == 'BLOQUE' %}selected{% endif %}>Bloqué</option>
+        <option value="CLOTURE" {% if filtres.statut == 'CLOTURE' %}selected{% endif %}>Clôturé</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Filtrer</button>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>N° Compte</th>
+          <th>Titulaire</th>
+          <th>Produit</th>
+          <th>Agence</th>
+          <th class="num">Solde</th>
+          <th>Statut</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in comptes %}
+        <tr>
+          <td class="mono"><a href="{{ url_for('epargne.detail_compte', compte_id=c.id) }}">{{ c.numero_compte }}</a></td>
+          <td>{{ c.membre_nom }} {{ c.membre_prenoms }} <span class="mono">({{ c.numero_membre }})</span></td>
+          <td>{{ c.produit_code }} - {{ c.produit_nom }}</td>
+          <td>{{ c.agence_code }}</td>
+          <td class="num">{{ c.solde | fcfa }}</td>
+          <td><span class="badge">{{ c.statut }}</span></td>
+          <td><a href="{{ url_for('epargne.detail_compte', compte_id=c.id) }}" class="btn btn-secondary btn-sm">Gérer</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7">Aucun compte d'épargne enregistré.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
