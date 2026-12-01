@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Erreur {{ code }} — COPEC-UCAO{% endblock %}
+{% block page_title %}Erreur {{ code }}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 560px;">
+  <h3 class="card-title">Accès ou traitement interrompu ({{ code }})</h3>
+  <p>{{ message }}</p>
+  <div class="form-actions">
+    <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary">Retour au tableau de bord</a>
+  </div>
+</div>
+{% endblock %}

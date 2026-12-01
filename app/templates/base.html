@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}COPEC-UCAO | SIG-MF{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <h1>COPEC-UCAO</h1>
+        <span>Gestion Microfinance (SIG-MF)</span>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="{{ url_for('dashboard.index') }}"
+           class="nav-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+          Tableau de bord
+        </a>
+
+        {% if has_endpoint('membres.liste') and has_permission('membres.view') %}
+          <div class="nav-section">Clientèle</div>
+          <a href="{{ url_for('membres.liste') }}"
+             class="nav-link {% if request.endpoint and request.endpoint.startswith('membres.') %}active{% endif %}">
+            Membres &amp; Clients
+          </a>
+        {% endif %}
+
+        {% if (has_endpoint('epargne.comptes') and has_permission('epargne.view')) or (has_endpoint('credits.liste') and has_permission('credits.view')) %}
+          <div class="nav-section">Opérations</div>
+        {% endif %}
+
+        {% if has_endpoint('epargne.comptes') and has_permission('epargne.view') %}
+          <a href="{{ url_for('epargne.comptes') }}"
+             class="nav-link {% if request.endpoint and request.endpoint.startswith('epargne.') %}active{% endif %}">
+            Épargne &amp; Comptes
+          </a>
+        {% endif %}
+
+        {% if has_endpoint('credits.liste') and has_permission('credits.view') %}
+          <a href="{{ url_for('credits.liste') }}"
+             class="nav-link {% if request.endpoint and request.endpoint.startswith('credits.') %}active{% endif %}">
+            Crédits &amp; Échéanciers
+          </a>
+        {% endif %}
+
+        {% if has_endpoint('caisse.index') and has_permission('caisse.view') %}
+          <a href="{{ url_for('caisse.index') }}"
+             class="nav-link {% if request.endpoint and request.endpoint.startswith('caisse.') %}active{% endif %}">
+            Caisse &amp; Guichet
+          </a>
+        {% endif %}
+
+        {% if (has_endpoint('comptabilite.index') and has_permission('comptabilite.view')) or (has_endpoint('reporting.index') and has_permission('reporting.view')) %}
+          <div class="nav-section">Finance &amp; Pilotage</div>
+        {% endif %}
+
+        {% if has_endpoint('comptabilite.index') and has_permission('comptabilite.view') %}
+          <a href="{{ url_for('comptabilite.index') }}"
+             class="nav-link {% if request.endpoint and request.endpoint.startswith('comptabilite.') %}active{% endif %}">
+            Comptabilité
+          </a>
+        {% endif %}
+
+        {% if has_endpoint('reporting.index') and has_permission('reporting.view') %}
+          <a href="{{ url_for('reporting.index') }}"
+             class="nav-link {% if request.endpoint and request.endpoint.startswith('reporting.') %}active{% endif %}">
+            Reporting &amp; Alertes
+          </a>
+        {% endif %}
+
+        {% if has_endpoint('admin.index') and (has_permission('admin.view') or has_permission('audit.view')) %}
+          <div class="nav-section">Système</div>
+          <a href="{{ url_for('admin.index') }}"
+             class="nav-link {% if request.endpoint and request.endpoint.startswith('admin.') %}active{% endif %}">
+            Administration &amp; Audit
+          </a>
+        {% endif %}
+      </nav>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="menu-toggle" id="menu-toggle">Menu</button>
+          <span class="topbar-title">{% block page_title %}Tableau de bord{% endblock %}</span>
+        </div>
+        {% if g.user %}
+          <div class="topbar-user">
+            <span><strong>{{ g.user.nom_complet }}</strong> ({{ g.user.role_nom }})</span>
+            <span class="badge">{{ g.user.agence_code }} - {{ g.user.agence_nom }}</span>
+            <a href="{{ url_for('auth.change_password') }}" class="btn btn-secondary btn-sm">Mot de passe</a>
+            <form method="post" action="{{ url_for('auth.logout') }}" class="inline-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-secondary btn-sm">Déconnexion</button>
+            </form>
+          </div>
+        {% endif %}
+      </header>
+
+      <main class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for cat, msg in messages %}
+              <div class="alert alert-{{ cat }}">{{ msg }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

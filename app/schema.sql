@@ -1,0 +1,90 @@
+-- ============================================================================
+-- COPEC-UCAO | SIG-MF
+-- Schéma SQLite — Unité de développement UD-01 : Socle, Sécurité, Agences, RBAC
+-- Base simple, lisible et facile à modifier ou démonter.
+-- ============================================================================
+
+PRAGMA foreign_keys = ON;
+
+-- 1. Agences et guichets (EX-01 Multi-agences)
+CREATE TABLE IF NOT EXISTS agences (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT NOT NULL UNIQUE,
+    nom TEXT NOT NULL,
+    type TEXT NOT NULL CHECK (type IN ('SIEGE', 'AGENCE', 'POINT_SERVICE')),
+    adresse TEXT DEFAULT '',
+    telephone TEXT DEFAULT '',
+    actif INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 2. Rôles et habilitations (Section 5)
+CREATE TABLE IF NOT EXISTS roles (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT NOT NULL UNIQUE,
+    nom TEXT NOT NULL,
+    description TEXT DEFAULT '',
+    permissions_json TEXT NOT NULL DEFAULT '[]'
+);
+
+-- 3. Utilisateurs (Section 4.7, 5 et 9)
+CREATE TABLE IF NOT EXISTS utilisateurs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL UNIQUE,
+    nom_complet TEXT NOT NULL,
+    email TEXT DEFAULT '',
+    mot_de_passe_hash TEXT NOT NULL,
+    role_id INTEGER NOT NULL REFERENCES roles(id),
+    agence_id INTEGER NOT NULL REFERENCES agences(id),
+    actif INTEGER NOT NULL DEFAULT 1,
+    mfa_active INTEGER NOT NULL DEFAULT 0,
+    tentatives_echec INTEGER NOT NULL DEFAULT 0,
+    bloque_jusqua TEXT DEFAULT NULL,
+    dernier_acces TEXT DEFAULT NULL,
+    must_change_password INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 4. Paramètres métier configurables (EX-08 Paramétrabilité)
+CREATE TABLE IF NOT EXISTS parametres (
+    cle TEXT PRIMARY KEY,
+    valeur TEXT NOT NULL,
+    description TEXT DEFAULT '',
+    categorie TEXT NOT NULL DEFAULT 'GENERAL',
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_by INTEGER REFERENCES utilisateurs(id)
+);
+
+-- 5. Séquences de numérotation unique non réutilisable (EX-03)
+CREATE TABLE IF NOT EXISTS sequences (
+    prefixe TEXT PRIMARY KEY,
+    dernier_numero INTEGER NOT NULL DEFAULT 0
+);
+
+-- 6. Journal d'audit immuable (EX-02 & Section 9)
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    horodatage TEXT NOT NULL DEFAULT (datetime('now')),
+    utilisateur_id INTEGER,
+    username TEXT DEFAULT 'SYSTEM',
+    role_code TEXT DEFAULT '',
+    agence_id INTEGER,
+    action TEXT NOT NULL,
+    entite TEXT NOT NULL,
+    entite_id TEXT DEFAULT '',
+    details TEXT DEFAULT '',
+    ip_adresse TEXT DEFAULT ''
+);
+
+-- Protection SQL contre toute modification ou suppression du journal d'audit
+CREATE TRIGGER IF NOT EXISTS trg_audit_no_update
+BEFORE UPDATE ON audit_logs
+BEGIN
+    SELECT RAISE(ABORT, 'Modification interdite sur le journal audit');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_audit_no_delete
+BEFORE DELETE ON audit_logs
+BEGIN
+    SELECT RAISE(ABORT, 'Suppression interdite sur le journal audit');
+END;

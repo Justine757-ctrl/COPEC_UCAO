@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Tableau de bord — COPEC-UCAO{% endblock %}
+{% block page_title %}Tableau de bord{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Vue d'ensemble — {{ get_param('nom_institution', 'COPEC-UCAO') }}</h2>
+    <p class="page-subtitle">
+      Périmètre : {{ 'Consolidé (Toutes agences)' if has_global_agency_access() else g.user.agence_nom }}
+      &bull; Devise : {{ get_param('devise', 'FCFA') }}
+    </p>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Agences actives</div>
+    <div class="kpi-value">{{ stats.agences_actives }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Utilisateurs actifs</div>
+    <div class="kpi-value">{{ stats.utilisateurs_actifs }}</div>
+  </div>
+  {% if stats.membres_actifs is not none %}
+  <div class="kpi-card">
+    <div class="kpi-label">Membres actifs</div>
+    <div class="kpi-value">{{ stats.membres_actifs }}</div>
+  </div>
+  {% endif %}
+  {% if stats.encours_epargne is not none %}
+  <div class="kpi-card">
+    <div class="kpi-label">Encours d'épargne</div>
+    <div class="kpi-value">{{ stats.encours_epargne | fcfa }}</div>
+  </div>
+  {% endif %}
+  {% if stats.encours_credit is not none %}
+  <div class="kpi-card">
+    <div class="kpi-label">Encours de crédit</div>
+    <div class="kpi-value">{{ stats.encours_credit | fcfa }}</div>
+  </div>
+  {% endif %}
+  {% if stats.caisses_ouvertes is not none %}
+  <div class="kpi-card">
+    <div class="kpi-label">Sessions caisse ouvertes</div>
+    <div class="kpi-value">{{ stats.caisses_ouvertes }}</div>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h3 class="card-title">Activité récente (Journal d'audit)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Horodatage</th>
+          <th>Utilisateur</th>
+          <th>Action</th>
+          <th>Entité</th>
+          <th>Réf.</th>
+          <th>Détails</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in derniers_logs %}
+        <tr>
+          <td class="mono">{{ log.horodatage }}</td>
+          <td>{{ log.username }}</td>
+          <td><span class="badge">{{ log.action }}</span></td>
+          <td>{{ log.entite }}</td>
+          <td class="mono">{{ log.entite_id }}</td>
+          <td>{{ log.details }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6">Aucune activité enregistrée.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
